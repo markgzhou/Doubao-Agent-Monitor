@@ -3,14 +3,13 @@
 一个 Windows 小工具：**一眼看清本机有几个豆包 Agent 在干活、各自在做什么、谁已经收工。**
 
 - 同时覆盖 **豆包桌面版（工作版）** 和 **Doubao CLI** 两套客户端，界面可一键切换只看其中一边。
-- 交付形态是**免安装 exe**：双击就用，**不联网、不上传任何数据**。
-- 只读本机豆包自己写的会话记录，**绝不修改、移动、删除豆包的任何文件**。
+- 交付形态是**免安装 exe**：双击就用，**不联网、不上传任何数据**，**绝不修改、移动、删除任何文件**。
 
 > 开发、构建、架构、验收等技术内容见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
 ***
 
-## 界面截图
+## 界面预览
 
 ![界面截图](./docs/screenshot.png)
 
@@ -18,12 +17,22 @@
 
 ## 快速开始
 
-1. 下载最新版文件
-单文件:[`DoubaoAgentMonitor.exe`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.exe)（单独EXE文件）
-压缩包:[`DoubaoAgentMonitor.zip`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.zip)，解压后是同一个 exe。
-2. 双击运行。第一次可能被 Windows SmartScreen 拦一下：点「更多信息 → 仍要运行」（因为程序没有做代码签名，这是预期行为）。
-3. 窗口打开后，右下角通知区会出现一个绿色圆点图标 —— 这就是它。
-4. 关闭窗口或者按下最小化按钮，**都不会退出程序**，窗口会直接收进右下角通知区（任务栏上不留下条目）；要真正退出，右键托盘图标选「退出程序」。
+1. 手动下载最新版文件
+
+- 单文件:[`Github release EXE`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.exe) (Github release)
+- 压缩包:[`飞书CDN Zip`](https://my.feishu.cn/file/CLB6bzXVRoqTJzxTEijcBjCBnDf?from=from_copylink) **(大陆用户推荐, 字节网盘)**
+- 压缩包:[`Github release Zip`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.zip) (Github release,解压后是同一个 exe)
+
+1. 让Agent下载安装
+
+```text
+发送给 Agent 的指令(复制粘贴给豆包)
+帮我安装DoubaoAgentMonitor： https://my.feishu.cn/file/MulbbXKqjoN8r5xCpHfcOUuSnpg
+```
+
+1. 双击运行。第一次可能被 Windows SmartScreen 拦一下：点「更多信息 → 仍要运行」（因为程序没有做代码签名，这是预期行为）。
+1. 窗口打开后，右下角通知区会出现一个绿色圆点图标 —— 这就是它。
+1. 关闭窗口或者按下最小化按钮，**都不会退出程序**，窗口会直接收进右下角通知区（任务栏上不留下条目）；要真正退出，右键托盘图标选「退出程序」。
 
 **系统要求**
 
