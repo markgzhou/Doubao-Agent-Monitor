@@ -30,7 +30,8 @@ pub struct Source {
 }
 
 /// 探测两套客户端的数据根目录。
-/// 桌面版：%LOCALAPPDATA%\Doubao\User Data\Profile*\.doubao\agent_mode\workspace\.sessions
+/// 桌面版：%LOCALAPPDATA%\Doubao\User Data\<配置目录>\.doubao\agent_mode\workspace\.sessions
+///         （配置目录可能是 Default、Profile 1、Profile 2 …，一律不按名字过滤，谁有 .sessions 谁算一个源）
 /// CLI   ：%LOCALAPPDATA%\doubao_cli\agent_mode\*\workspace\.sessions
 pub fn discover() -> Vec<Source> {
     let mut out: Vec<Source> = Vec::new();
@@ -38,16 +39,17 @@ pub fn discover() -> Vec<Source> {
         return out;
     };
 
-    // 桌面版
+    // 桌面版：Chromium 的默认配置目录叫 "Default"，不以 Profile 开头，
+    // 所以这里只认「目录下是否存在 .sessions」，不认目录名。
     let user_data = local.join("Doubao").join("User Data");
     if let Ok(rd) = std::fs::read_dir(&user_data) {
         for e in rd.flatten() {
-            let name = e.file_name().to_string_lossy().to_string();
-            if !name.starts_with("Profile") {
+            let dir = e.path();
+            if !dir.is_dir() {
                 continue;
             }
-            let root = e
-                .path()
+            let name = e.file_name().to_string_lossy().to_string();
+            let root = dir
                 .join(".doubao")
                 .join("agent_mode")
                 .join("workspace")

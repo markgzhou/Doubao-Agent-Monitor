@@ -53,7 +53,7 @@
 
 | 客户端 | 数据根 | 说明 |
 | --- | --- | --- |
-| 豆包桌面版（工作版） | `%LOCALAPPDATA%\Doubao\User Data\Profile*\.doubao\agent_mode\workspace\.sessions` | 多份 Profile* 需全部遍历 |
+| 豆包桌面版（工作版） | `%LOCALAPPDATA%\Doubao\User Data\<配置目录>\.doubao\agent_mode\workspace\.sessions` | 配置目录可能是 `Default`、`Profile 1`、`Profile 2`…，**不按目录名过滤**，只要有 `.sessions` 就全部遍历 |
 | Doubao CLI | `%LOCALAPPDATA%\doubao_cli\agent_mode\*\workspace\.sessions` | 多个 agent_mode 数字 ID 需全部遍历 |
 
 探测分层，强判据优先：
@@ -61,7 +61,7 @@
 | 层级 | 判据 | 处理 |
 | --- | --- | --- |
 | **L0 数据可用** | 目录下存在 `*\agents\*\system\trajectory.jsonl` | 注册为数据源，正常采集 |
-| **L1 已装未产生数据** | `Doubao\User Data\Profile*` 存在；或 `doubao_cli\app\current\doubao.exe` 存在 | 登记为「空源」，提示「请先跑一次 Agent」 |
+| **L1 已装未产生数据** | `Doubao\User Data\*`（任意配置目录）存在；或 `doubao_cli\app\current\doubao.exe` 存在 | 登记为「空源」，提示「请先跑一次 Agent」 |
 | **L2 仅安装未启动** | 注册表 HKCU 卸载项 DisplayName≈豆包；开始菜单 豆包.lnk；`HKCU\Software\Classes\doubao` | 引导「请先启动豆包并进入办公模式」 |
 | **L3 都没有** | — | 引导页 + 允许手动指定根目录 |
 
@@ -82,7 +82,7 @@
 
 ### 4.1 数据模型
 
-- **Source**：`{ kind: Desktop | Cli, label: "桌面版 · Profile 2" 或 "CLI · 8071535342****"（数字 ID 打码）, rootPath }`
+- **Source**：`{ kind: Desktop | Cli, label: "桌面版 · Default" / "桌面版 · Profile 2" 或 "CLI · 8071535342****"（数字 ID 打码）, rootPath }`
 - **AgentRecord**：在旧版字段基础上增加 `source`、`sourceKey`
 - **主键 = (source, sessionId, agentId)**，不可只用 sessionId（两套客户端各自生成 17 位 id，当前交集为 0，但不保证未来不撞码）
 

@@ -24,9 +24,9 @@
 | 文件版本 | `147.0.7727.149` | 无版本信息（空） |
 | 产品版本 | 注册表 `DisplayName=豆包`，`DisplayVersion=2.41.12` | npm 包 `@bytedance/doubao-cli` `2.41.1` |
 | 安装方式 | Windows 安装包 + 卸载项 `D:\Program Files\Doubao\uninstall.exe`；开始菜单 `%APPDATA%\…\Programs\豆包.lnk` | 全局 npm 包，shim `%APPDATA%\npm\doubao.cmd` / `.ps1`；运行时解压到 `doubao_cli\app\current\`（含 `manifest.json`、`npm-installation.json`） |
-| 数据根 | `%LOCALAPPDATA%\Doubao\User Data\Profile <N>\.doubao\agent_mode\workspace\.sessions` | `%LOCALAPPDATA%\doubao_cli\agent_mode\<数字ID>\workspace\.sessions` |
+| 数据根 | `%LOCALAPPDATA%\Doubao\User Data\<配置目录>\.doubao\agent_mode\workspace\.sessions` | `%LOCALAPPDATA%\doubao_cli\agent_mode\<数字ID>\workspace\.sessions` |
 | 实测规模 | 162 个 Agent 的 `trajectory.jsonl`，最新写入 16:24:52（活跃） | 15～16 个，最新写入 16:20:36 |
-| 实例数 | `Profile 2`（1 个） | `8071535342****`（1 个，数字 ID 已打码） |
+| 实例数 | 本机实测 2 个：`Default` 与 `Profile 2`（见下方「配置目录命名」修正） | `8071535342****`（1 个，数字 ID 已打码） |
 | 注册表卸载项位置 | `HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall\*` | 无 |
 
 ---
@@ -80,20 +80,22 @@ agents\<agentId>\system\
 
 | 层级 | 判据 | 位置 | 处理 |
 |---|---|---|---|
-| **L0 数据可用** | 存在 `*\agents\*\system\trajectory.jsonl` | 桌面：`%LOCALAPPDATA%\Doubao\User Data\Profile*\.doubao\agent_mode\workspace\.sessions`<br>CLI：`%LOCALAPPDATA%\doubao_cli\agent_mode\*\workspace\.sessions` | 注册为数据源，正常采集 |
-| **L1 已安装未产生数据** | 运行时目录存在但无 agent | `%LOCALAPPDATA%\Doubao\User Data\Profile*`；`doubao_cli\app\current\doubao.exe`；`%APPDATA%\npm\node_modules\@bytedance\doubao-cli\package.json` | 登记为「空源」，提示「检测到客户端，请先跑一次 Agent」 |
+| **L0 数据可用** | 存在 `*\agents\*\system\trajectory.jsonl` | 桌面：`%LOCALAPPDATA%\Doubao\User Data\*\.doubao\agent_mode\workspace\.sessions`<br>CLI：`%LOCALAPPDATA%\doubao_cli\agent_mode\*\workspace\.sessions` | 注册为数据源，正常采集 |
+| **L1 已安装未产生数据** | 运行时目录存在但无 agent | `%LOCALAPPDATA%\Doubao\User Data\*`；`doubao_cli\app\current\doubao.exe`；`%APPDATA%\npm\node_modules\@bytedance\doubao-cli\package.json` | 登记为「空源」，提示「检测到客户端，请先跑一次 Agent」 |
 | **L2 仅安装未启动** | 注册表 HKCU 卸载项 `DisplayName≈豆包`；开始菜单 `豆包.lnk`；`HKCU\Software\Classes\doubao` | 同上 | 引导「请先启动豆包并进入办公模式」 |
 | **L3 都没有** | — | — | 引导页 + 允许手动指定根目录 |
 
 - L2 仅作辅助：绿色版/便携版可能没有任何注册表痕迹。
-- 遍历必须是「多个 `Profile*` × 多个 `agent_mode\<id>`」的笛卡尔积，不能只取最新一个。
+- 遍历必须是「`User Data` 下所有配置目录 × 多个 `agent_mode\<id>`」的笛卡尔积，不能只取最新一个。
+
+> **配置目录命名（2026-12-20 修正）**：本机 `User Data` 下同时存在 `Default` 和 `Profile 2`，会话分别 109 / 164 个。Chromium 的默认配置目录就叫 `Default`，**不以 `Profile` 开头**；早期按 `Profile*` 过滤会整份漏掉 `Default`，导致跑在默认配置里的会话完全不可见。判据改为「子目录下是否存在 `...\workspace\.sessions`」，与目录名无关。
 - 用户手动指定的根目录写入 `config.json` 并在下次启动时优先使用。
 
 ---
 
 ## 6. 对实现的影响
 
-- 数据源是一个**列表**，每项带 `kind`（Desktop / Cli）、`label`（`桌面版 · Profile 2`）、`rootPath`。
+- 数据源是一个**列表**，每项带 `kind`（Desktop / Cli）、`label`（`桌面版 · Default` / `桌面版 · Profile 2`）、`rootPath`。
 - 每条 Agent 记录带 `source` 与 `sourceKey`，主键用三元组。
 - CPU 指标按进程路径拆成两段（桌面 / CLI），不再混算。
 - 首次全量扫描 178 个 `trajectory.jsonl`（含 1.2 MB 大文件）需在后台线程完成，首帧先出骨架屏。
@@ -109,7 +111,7 @@ $desk = "$env:LOCALAPPDATA\Doubao\User Data"
 
 # 各自有多少 Agent 的 trajectory
 (Get-ChildItem "$cli\*\workspace\.sessions\*\agents\*\system\trajectory.jsonl").Count
-(Get-ChildItem "$desk\Profile*\.doubao\agent_mode\workspace\.sessions\*\agents\*\system\trajectory.jsonl").Count
+(Get-ChildItem "$desk\*\.doubao\agent_mode\workspace\.sessions\*\agents\*\system\trajectory.jsonl").Count
 
 # 进程按路径分流（名字不区分大小写，必须看 Path）
 Get-Process -Name doubao* | Where-Object Path |

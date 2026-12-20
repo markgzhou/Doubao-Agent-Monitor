@@ -167,7 +167,7 @@
 
 程序只读取这两处豆包自己写的目录，**不在里面写任何东西**：
 
-- 桌面版：`%LOCALAPPDATA%\Doubao\User Data\Profile*\...\workspace\.sessions`
+- 桌面版：`%LOCALAPPDATA%\Doubao\User Data\<配置目录>\...\workspace\.sessions`（`Default`、`Profile 1`、`Profile 2` … 全都会扫，不按目录名挑）
 - Doubao CLI：`%LOCALAPPDATA%\doubao_cli\agent_mode\*\...\workspace\.sessions`
 
 它会自动发现本机有哪些数据源；一个都没有时，界面会告诉你「请先启动豆包并跑一次 Agent」，并列出已经尝试过的路径，不会白屏。
@@ -236,7 +236,7 @@ platform: Windows x64 (Win10 / Win11)
 stack: Rust + Tauri 2 + 系统 WebView2（前端为纯静态 HTML/CSS/JS）
 upstream: https://github.com/markgzhou/Doubao-Agent-Monitor
 data_sources:
-  - 桌面版: "%LOCALAPPDATA%\\Doubao\\User Data\\Profile*\\.doubao\\agent_mode\\workspace\\.sessions"
+  - 桌面版: "%LOCALAPPDATA%\\Doubao\\User Data\\*\\.doubao\\agent_mode\\workspace\\.sessions"  # Default / Profile 1 / Profile 2 … 全部
   - CLI:    "%LOCALAPPDATA%\\doubao_cli\\agent_mode\\*\\workspace\\.sessions"
 write_policy: 只读豆包目录；自身只写 %LOCALAPPDATA%\\DoubaoAgentMonitor\\
 network: none
