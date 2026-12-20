@@ -1,0 +1,21 @@
+# 旧 PowerShell 实现（仅本地归档，不提交）
+legacy/
+
+# Rust / Tauri 构建产物
+src-tauri/target/
+src-tauri/gen/schemas/
+
+# 便携 exe 输出目录（成品不入库，发布走 Release 附件）
+dist/
+
+# 运行时生成文件
+status.json
+status.js
+*.tmp
+*.pdb
+
+# 编辑器与系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

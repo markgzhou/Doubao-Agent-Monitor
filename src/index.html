@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>豆包 Agent 监控</title>
+<script>
+  // 首屏前先定主题，避免闪一下（localStorage 可同步读，window.json 需要异步 invoke）
+  try { if (localStorage.getItem('dam.theme') === 'dark') document.documentElement.classList.add('dark'); } catch (e) { }
+</script>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div>
+    <h1><span class="dot" id="dot"></span>豆包 Agent 监控</h1>
+    <div class="sub">数据源：豆包桌面版与 Doubao CLI 的 trajectory.jsonl 写入节奏 + 末条记录 role + 进程 CPU 增量。</div>
+    <div class="sub tickline">采集间隔 <b id="iv">--</b>s</div>
+  </div>
+  <div class="meta">
+    <div class="topright">
+      <button class="iconbtn" id="theme-toggle" title="切换到深色">
+        <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.6v2.2M12 19.2v2.2M2.6 12h2.2M19.2 12h2.2M5.4 5.4l1.6 1.6M17 17l1.6 1.6M18.6 5.4L17 7M7 17l-1.6 1.6"/></svg>
+      </button>
+      <button class="iconbtn" id="about-btn" title="关于">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 10.6v6"/><circle class="dotfill" cx="12" cy="7.6" r="1.15"/></svg>
+      </button>
+    </div>
+    <div class="line1">
+      <span class="cd" id="cd-wrap">下次刷新<b id="cd">--</b><span id="cd-unit">秒</span></span>
+      <span>更新于 <b id="ts">--:--:--</b></span>
+    </div>
+    <span id="host">--</span> · 进程 <b id="procs">--</b> · CPU/采 <b id="cpu">--</b>s
+  </div>
+</header>
+
+<div class="hint" id="hint"></div>
+
+<div class="modal" id="about">
+  <div class="modal-box">
+    <div class="modal-head">
+      <span class="modal-title">关于 豆包 Agent 监控</span>
+      <button class="xbtn" id="about-close" title="关闭">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="about-row"><span class="k">版本</span><span class="v" id="about-version">v--</span></div>
+      <div class="about-row"><span class="k">项目地址</span><span class="v"><a href="javascript:void(0)" id="about-url">https://github.com/markgzhou/Doubao-Agent-Monitor</a></span></div>
+      <div class="about-desc">
+        一个Windows小工具，用于查看本机豆包桌面版与 Doubao CLI 的 Agent 会话状态。<br>
+        只读取豆包自己写入的会话目录，不修改任何豆包文件。<br>
+        不联网、不上传数据、不会开机自启。
+      </div>
+      <div class="about-tech">Rust + Tauri 2 · WebView2 · 单文件便携版</div>
+      <div class="about-qr">
+        <img src="assets/wechat_support.jpg" alt="微信赞赏码">
+        <div class="qrtext">
+          <b>如果这个工具帮到了你</b><br>
+          可以微信扫码请我喝杯咖啡，完全自愿。<br>
+          <span class="qrsmall">打赏不影响任何功能，工具本身始终免费。</span>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn" id="about-open">在浏览器中打开项目页</button>
+      <button class="btn primary" id="about-ok">知道了</button>
+    </div>
+  </div>
+</div>
+
+<div class="filterbar" id="filterbar">
+  <div class="fbar-left" id="fbar-left"></div>
+  <div class="fbar-right" id="dl-actions"></div>
+</div>
+
+<div class="cards">
+  <div class="card total"><div class="lab">Total</div><div class="num" id="c-total">0</div></div>
+  <div class="card run"><div class="lab">Running</div><div class="num" id="c-run">0</div></div>
+  <div class="card wait"><div class="lab">等工具</div><div class="num" id="c-wait">0</div></div>
+  <div class="card think"><div class="lab">推理中</div><div class="num" id="c-think">0</div></div>
+  <div class="card idle"><div class="lab">空闲</div><div class="num" id="c-idle">0</div></div>
+  <div class="card done"><div class="lab">已收工</div><div class="num" id="c-done">0</div></div>
+</div>
+
+<div class="panel">
+  <div class="panel-head">
+    <span class="t">活跃 Agent</span>
+    <span class="t" id="trend">—</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:110px">状态</th>
+        <th style="width:170px">Agent</th>
+        <th style="width:110px">来源</th>
+        <th>任务</th>
+        <th style="width:64px;text-align:right">记录</th>
+        <th style="width:78px;text-align:right">体积</th>
+        <th style="width:112px;text-align:right">增速</th>
+        <th style="width:86px;text-align:right">最近写入</th>
+        <th style="width:74px;text-align:right">空闲</th>
+      </tr>
+    </thead>
+    <tbody id="rows">
+      <tr><td colspan="9" class="empty">正在读取数据…</td></tr>
+    </tbody>
+  </table>
+  <div class="table-foot" id="table-foot" style="display:none">
+    <span class="tf-info" id="tf-info"></span>
+    <button class="btn small" id="btn-more">显示更多记录</button>
+  </div>
+</div>
+
+<footer>
+  判定规则：<b>本轮文件变大 → 运行中</b>；末条 role 为 <code>tool</code> 且空闲 ≤ 5 分钟 → 等工具返回；其余按空闲时长分为推理中（≤3 分钟）、空闲（≤30 分钟）、已收工（&gt;30 分钟）。<br>
+  已知局限：进程与 Agent 非一一对应（一个进程服务多个会话），CPU 只作整机参考；桌面版与 CLI 的 CPU 分别统计。
+</footer>
+
+<div class="pac-strip" id="pac-strip">
+  <canvas id="pac"></canvas>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
