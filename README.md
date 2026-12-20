@@ -19,8 +19,8 @@
 ## 快速开始
 
 1. 下载最新版文件
-单文件:[`DoubaoAgentMonitor.exe`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.0/DoubaoAgentMonitor.exe)（单独EXE文件）
-压缩包:[`DoubaoAgentMonitor.zip`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.0/DoubaoAgentMonitor.zip)，解压后是同一个 exe。
+单文件:[`DoubaoAgentMonitor.exe`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.exe)（单独EXE文件）
+压缩包:[`DoubaoAgentMonitor.zip`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.zip)，解压后是同一个 exe。
 2. 双击运行。第一次可能被 Windows SmartScreen 拦一下：点「更多信息 → 仍要运行」（因为程序没有做代码签名，这是预期行为）。
 3. 窗口打开后，右下角通知区会出现一个绿色圆点图标 —— 这就是它。
 4. 关闭窗口或者按下最小化按钮，**都不会退出程序**，窗口会直接收进右下角通知区（任务栏上不留下条目）；要真正退出，右键托盘图标选「退出程序」。
@@ -263,7 +263,7 @@ machine_readable_output: "%LOCALAPPDATA%\\DoubaoAgentMonitor\\status.json（全�
 
 ## 版本
 
-当前版本 **1.0.0**。变更记录见 [DEVELOPMENT.md](DEVELOPMENT.md) 的「变更记录」一节。上一版 PowerShell 实现已归档在 `legacy/`（不参与构建、不进 git）。
+当前版本 **1.0.1**。变更记录见 [DEVELOPMENT.md](DEVELOPMENT.md) 的「变更记录」一节。上一版 PowerShell 实现已归档在 `legacy/`（不参与构建、不进 git）。
 
 ***
 
