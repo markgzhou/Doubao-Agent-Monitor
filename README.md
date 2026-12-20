@@ -7,28 +7,22 @@
 
 > 开发、构建、架构、验收等技术内容见 [DEVELOPMENT.md](DEVELOPMENT.md)。
 
-***
-
-## 界面预览
-
-![界面截图](./docs/screenshot.png)
-
-> 截图里的主机名与会话任务内容做了模糊处理（真实使用时是你自己的数据，不会外发）。
-
 ## 快速开始
 
-1. 手动下载最新版文件
+### 让Agent下载安装(推荐)
+
+```text
+发送给Agent的指令(请复制粘贴给豆包)
+帮我安装DoubaoAgentMonitor： https://my.feishu.cn/file/MulbbXKqjoN8r5xCpHfcOUuSnpg
+```
+
+### 手动下载最新版文件
 
 - 单文件:[`Github release EXE`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.exe) (Github release)
 - 压缩包:[`飞书CDN Zip`](https://my.feishu.cn/file/CLB6bzXVRoqTJzxTEijcBjCBnDf?from=from_copylink) **(大陆用户推荐, 字节网盘)**
 - 压缩包:[`Github release Zip`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.zip) (Github release,解压后是同一个 exe)
 
-1. 让Agent下载安装
-
-```text
-发送给 Agent 的指令(复制粘贴给豆包)
-帮我安装DoubaoAgentMonitor： https://my.feishu.cn/file/MulbbXKqjoN8r5xCpHfcOUuSnpg
-```
+### 首次运行
 
 1. 双击运行。第一次可能被 Windows SmartScreen 拦一下：点「更多信息 → 仍要运行」（因为程序没有做代码签名，这是预期行为）。
 1. 窗口打开后，右下角通知区会出现一个绿色圆点图标 —— 这就是它。
@@ -36,16 +30,22 @@
 
 **系统要求**
 
-| 项目  | 要求                                                            |
-| --- | ------------------------------------------------------------- |
-| 系统  | Windows 10 / Windows 11，仅 64 位                          |
-| 运行时 | Microsoft Edge WebView2 Runtime（Win11 自带；Win10 一般也已随 Edge 安装） |
-| 权限  | 普通用户即可，不弹 UAC                                                 |
-| 网络  | 完全不需要                                                         |
+| 项目 | 要求 |
+| --- | --- |
+| 系统 | Windows 10 / Windows 11 |
+| 运行时 | Microsoft Edge WebView2 Runtime（Win11 自带；Win10 已随 Edge 安装） |
+| 权限 | 普通用户即可，不弹 UAC |
+| 网络 | 完全不需要 |
 
 **前提**：本机至少装了一个豆包客户端（桌面版或 Doubao CLI），并且**至少跑过一次 Agent**，否则没有数据可看（界面会给出引导）。少装的那一边，界面会直接在来源行右侧给出下载按钮，点一下就用浏览器打开官方下载页。
 
 ***
+
+## 界面预览
+
+![界面截图](./docs/screenshot.png)
+
+> 截图里的主机名与会话任务内容做了模糊处理（真实使用时是你自己的数据，不会外发）。
 
 ## 托盘图标怎么用
 
