@@ -112,10 +112,10 @@
 | RUNNING 运行中 | 本次采样文件变大 |
 | WAITING_TOOL 等工具 | 无新增且末条 role=tool 且空闲 ≤ 20 秒；或末条 role=tool 且空闲 ≤ 5 分钟 |
 | THINKING 推理中 | 无新增且空闲 ≤ 3 分钟（末条 role 非 tool） |
-| IDLE 空闲 | 空闲 ≤ 30 分钟 |
-| DONE 已收工 | 空闲 > 30 分钟 |
+| IDLE 空闲 | 空闲 ≤ 15 分钟 |
+| DONE 已收工 | 空闲 > 15 分钟 |
 
-阈值（20 秒 / 3 分钟 / 5 分钟 / 30 分钟）应写入 config.json 可改；**界面说明文字必须取配置值**（旧版文案写 15 秒、代码是 20 秒，属既有缺陷，需修掉）。
+阈值（20 秒 / 3 分钟 / 5 分钟 / 15 分钟）应写入 config.json 可改；**界面说明文字必须取配置值**（旧版文案写 15 秒、代码是 20 秒，属既有缺陷，需修掉）。
 > 当前实现：阈值仍硬编码在 `monitor.rs` 的 `state` 分支中，抽成 config 是待办项。
 
 ---
@@ -184,7 +184,9 @@
 
 ### 6.4 窗口
 
-- 默认 1280×820，最小 900×600，记住上次位置与尺寸（`window.json` 的 `geom`）。
+- 默认 960×820，最小 960×600，记住上次位置与尺寸（`window.json` 的 `geom`）。
+  - 960 是**首次启动的默认宽度**，也是允许拖到的**最小宽度**：表格最小宽度 880px，配合 `body` 左右各 24px 内边距刚好不溢出，再窄才出横向滚动条。`persist::restore_geom` 里的 `.max(960)` 与 `tauri.conf.json` 的 `minWidth` 必须同步改，否则老配置存过更小的尺寸时会被恢复成低于最小宽度。
+  - 老用户升级后仍按上次记住的尺寸打开（想回到 960 就手动拖一次，下次即记住）。
 - 启动时窗口**先隐藏创建**（`visible: false`），恢复几何后再 `show()`，避免「先按默认尺寸显示再跳一下」以及 WebView 滚动锚定把内容顶到页面底部。
 - **关窗与最小化都不退出，行为一致**：`on_window_event` 里 `CloseRequested` 走 `prevent_close()` + 存几何 + `tray::set_main_visible(false)`；`Resized` 事件里用 `is_minimized()` 判断最小化，命中就**先 `unminimize()` 再 `set_main_visible(false)`**——顺序不能反：`unminimize()` 底层是 `ShowWindow(SW_RESTORE)`，对已隐藏的窗口会把窗口重新显示出来；反过来先还原再隐藏，窗口只是短暂经过还原态，下一帧就被隐藏，任务栏也不会留条目。若只 hide 不 unminimize，之后从托盘 `show()` 出来仍是「最小化」状态，只剩任务栏一个空壳。
 - 最小化隐藏**不写 `window.json`**（避免把最小化后的异常尺寸存成几何），也不重复弹「已缩到托盘」的首启提示，那个提示只挂在关闭路径上。
@@ -202,9 +204,9 @@
 ### 6.6 主题（浅色 / 深色）
 
 - 默认 **light**，用户点右上角的**图标按钮**切换（不是两个文字按钮）：浅色下显示月亮（点一下变深色），深色下显示太阳（点一下变浅色）——图标表示「点完会变成什么」，`title` 同步为「切换到深色 / 切换到浅色」。两个 SVG 同时存在，用 `html.dark .i-moon{display:none}` / `html:not(.dark) .i-sun{display:none}` 切换，避免 JS 拼 SVG。
-- 图标按钮与「关于」按钮同属 `.topright` 一排（`.iconbtn`，26×26、1px 描边、hover 变底色），都可 Tab 聚焦 + 空格触发。
-- 配色全部走 CSS 变量：`:root` 定义浅色、`html.dark` 覆盖深色；新增颜色必须先在两个块里各定义一次，禁止在规则里写死色值（唯一例外是内联在 JS 里的极少量占位色，已统一改用 `.muted` 类）。
-- `color-scheme: light|dark` 同时切换，滚动条与表单控件才会跟着变。
+- 图标按钮与「关于」按钮同属右上角一排（`h-7 w-7`、1px 描边、hover 变底色），都可 Tab 聚焦 + 空格触发。
+- 配色走 Tailwind 调色板 + `dark:` 变体：浅色一套工具类、`dark:` 一套，两者写在同一处（见 §6.13）。新增颜色优先用调色板里已有的档位（`emerald/amber/blue/sky/slate`），需要新色相时在 `tools/tailwind/input.css` 的 `@theme` 里加 token，禁止在 HTML/JS 里写裸色值。
+- 深色判定统一挂 `<html class="dark">`（`@custom-variant dark (&:where(.dark, .dark *))`），与 `color-scheme: light|dark` 一起切换，滚动条与表单控件才会跟着变。
 - 原生标题栏配色：`WebviewWindow::set_theme(Some(Theme::Light|Dark))`（DWM 深色标题栏），三处调用——启动前（`setup()` 里 `show()` 之前，避免白闪）、切换时（`save_theme`）、页面加载后校准（`sync_theme`，只改标题栏不落盘）。
 - 持久化：`window.json` 的 `theme` 字段（`light` / `dark`，缺省 light）。`localStorage['dam.theme']` 只是首屏防闪副本，`window.json` 为准——启动时用 `load_theme()` 覆盖一次。
 - 采集线程、托盘、状态栏与主题无关，不参与重绘。
@@ -260,7 +262,21 @@
 - 取回的结果按 `来源|会话|Agent` 存在 `fullTasks: Map`，`fullPending: Set` 防重复请求；到达后如果这行还展开着就 `render()` 一次把摘要换成全文。「复制任务」「复制全部信息」用 `taskOf(a)`，即全文优先、摘要兜底。
 - 复制：`navigator.clipboard.writeText` 优先，失败时退回隐藏 `textarea` + `execCommand('copy')`（WebView2 里偶尔拿不到剪贴板权限）。四个按钮——复制任务 / 复制 Agent ID / 复制全部信息（按 `字段: 值` 逐行拼，便于贴到 issue）/ 折叠；点完 1.1 秒内显示「已复制」，失败显示「复制失败」。
 - 事件全部走 `#rows` 上的一个委托：先判 `[data-copy]`，再判 `[data-collapse]`，最后才当行点击处理，避免点复制按钮顺带折叠。
-- 样式：`.detail` 用 `--panel2` 打底 + 左侧 3px 蓝色竖线，`dk/dv` 两行式字段网格（`auto-fill minmax(210px,1fr)`），窄窗口自动堆叠；展开行 `tr.row.open` 与 `tr.dim` 的透明度规则要分清（已收工整行 0.55，展开时行底色高亮）。
+- 样式：`.detail` 用面板浅底色（`bg-slate-50/80` / 深色 `#0d131c`）打底 + 左侧 3px 竖线，`dk/dv` 两行式字段网格（`auto-fill minmax(210px,1fr)`），窄窗口自动堆叠；展开行 `tr.row.open` 与 `tr.row.dim` 的透明度规则要分清（已收工整行 0.6，展开时行底色高亮）。
+
+---
+
+### 6.13 样式实现（Tailwind v4 编译产物）
+
+- **运行时仍然不依赖 Node**：`src/style.css` 是 `tools/tailwind/input.css` 的**编译产物**，和别的静态资源一样在 `cargo build` 时内嵌进 exe；仓库里同时提交源文件与产物。
+- 改样式的流程：改 `tools/tailwind/input.css` 或 `src/index.html` → 跑 `tools\build-css.cmd`（首次会自动 `npm install` 到 `tools/node_modules`，已 gitignore）→ `cargo build` 重新内嵌。**不要手改 `src/style.css`**，下次编译会被覆盖。
+- 分层约定：
+  - `src/index.html` 用**工具类**（`flex/gap-2.5/rounded-xl/dark:bg-[#101722]` 等）描述静态结构，没有语义组件类，改版式直接改这里。
+  - `src/app.js` 是命令式 `innerHTML` 渲染，它拼出来的类名（`.pill .s-RUNNING`、`.badge.desktop`、`.caret`、`.num-col`、`.detail/.dk/.dv`、`.hint`、`.opt/.sw`、`.modal.show` 等）必须在 `input.css` 的 `@layer components` 里定义——**改这些类名要同时改 app.js**，否则表格掉样式。
+  - 少数规则故意用原生 CSS 而不是 `@apply`：`.modal{display:none}/.modal.show{display:flex}`（`.hidden` 在 utilities 层会赢过 components 层）、`.opt .sw` 的 `:checked +` 滑轨、`.caret` 三角形的 border 拼法。
+- 排版基准：间距 4px 刻度（`gap-2.5 / px-3 / py-2.5`），字号四档——表头 11、正文 12.5、数字 13、统计卡 26；数字列一律 `tabular-nums`，避免 3 秒一刷新时列宽跳动。
+- 表格：外层 `max-h-[58vh] overflow-auto` + `thead th` sticky（sticky 放在 `base` 层，`th` 自身再带 `bg-*/95 + backdrop-blur`），窗口宽度不足时内部横向滚动而不是把列切掉；`tbody td:has(> .task){max-width:0}` 把任务列压住，长任务只截断不撑宽表格。
+- 增量提示：`.rate`（增速有读数时的绿色）、`.muted`（无读数时的灰横杠）由 app.js 拼在单元格上。
 
 ---
 
@@ -317,10 +333,10 @@ status.json 字段与旧版兼容：`ts / tsFull / root / tick / interval / mach
 
 ```
 DoubaoAgentMonitor\
-├─ src\                          # 前端（纯静态，不引入 Node/Vite）
-│  ├─ index.html
+├─ src\                          # 前端（纯静态，运行时无 Node/Vite）
+│  ├─ index.html                 # 结构用 Tailwind 工具类
 │  ├─ app.js                     # 事件监听 + 轮询兜底 + 渲染 + 主题/倒计时
-│  ├─ style.css                  # 主题变量（:root 浅色 / html.dark 深色）
+│  ├─ style.css                  # 编译产物（tools/tailwind/input.css 生成，勿手改）
 │  └─ assets\
 │     └─ wechat_support.jpg      # 关于面板里的赞赏码（构建时打进 exe）
 ├─ src-tauri\
@@ -339,7 +355,10 @@ DoubaoAgentMonitor\
 │     ├─ persist.rs               # status.json 原子写、config/window、几何记忆
 │     ├─ power.rs                 # 「防止休眠」运行期申明（SetThreadExecutionState，不落盘）
 │     └─ sysinfo_probe.rs         # 双产品 CPU 分流统计
-├─ tools\                         # 开发期自检脚本（不参与打包）
+├─ tools\                         # 开发期脚本（不参与打包）
+│  ├─ build-css.cmd               # 生成 src/style.css（Tailwind CLI，需 Node）
+│  ├─ package.json                # 仅声明 Tailwind devDependency
+│  ├─ tailwind\input.css          # 样式源文件（@theme + @layer components）
 │  ├─ make-icon.ps1               # 生成多尺寸 ico
 │  ├─ capture-window.ps1          # 截本程序窗口，做界面自检
 │  ├─ click-window.ps1            # 按窗口内坐标点击（回归用）
@@ -359,7 +378,7 @@ DoubaoAgentMonitor\
 └─ DEVELOPMENT.md                 # 本文件
 ```
 
-`.gitignore` 至少包含：`legacy/`、`src-tauri/target/`、`dist/`、`*.pdb`、`*.tmp`、`status.json`、`status.js`、`.DS_Store`、`Thumbs.db`。
+`.gitignore` 至少包含：`legacy/`、`src-tauri/target/`、`dist/`、`tmp/`、`node_modules/`、`*.pdb`、`*.tmp`、`status.json`、`status.js`、`.DS_Store`、`Thumbs.db`。
 
 ### 迁移与清理状态
 
@@ -507,6 +526,8 @@ DoubaoAgentMonitor\
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
+| 2026-12-22 | 未发版 | 「已收工」判定收紧：空闲上界 1800 秒 → **900 秒**，即空闲 ≤15 分钟算「空闲」、>15 分钟才是「已收工」（原 >30 分钟）。改的是 `monitor.rs` 的状态分支常量与界面页脚那句判定说明，卡片/筛选/排序逻辑不变。 |
+| 2026-12-22 | 未发版 | 界面整体重做一版视觉（结构、交互、DOM 约定不变）：样式改为 Tailwind v4 编译产物，源文件 `tools/tailwind/input.css` + `tools/build-css.cmd`，`src/style.css` 只作产物提交，**运行时仍不依赖 Node**；`src/index.html` 静态结构改用工具类，`app.js` 拼出的类名（`.pill/.badge/.caret/.num-col/.detail/.hint/.opt/.modal` 等）保留为 `@layer components` 里的语义类，JS 逻辑只加了一处 `.num-col.rate`。可见变化：表格套横向滚动容器 + 表头 sticky、列宽重算（960 宽不截断）、数字列全部 `tabular-nums`、统计卡换圆角/阴影/状态色、状态胶囊与来源徽标加描边、行 hover 与展开高亮、深色模式小字对比度提亮、关于面板 2xl 圆角 + 背景虚化。窗口默认宽度 1280 → **960**，最小宽度 900 → **960**（`tauri.conf.json` 与 `persist::restore_geom` 的 `.max(960)` 同步改）。新增 `.gitignore` 条目 `tmp/`、`node_modules/`。 |
 | 2026-12-22 | 未发版 | 主表「增速」列去掉数值左侧的条形图，只留 `x.x KB/s` 文字（没有增速时仍是 `—`）；列宽 112 → 92px 把空间还给「任务」列，CSS 里 `.bar` / `.barwrap` 两条规则与 `--bar` / `--barwrap-bg` 两个变量一并删除。同时「体积」「空闲」两列的数值与单位之间不再留空格（`266.6KB` / `35秒` / `10分` / `11.3小时`），改在 `kb()` / `idleText()` 两个格式化函数里，详情面板同源一致；「空闲」的秒/分/小时用中文单位（不用 `s`）；「增速」同样是数值紧贴单位（`12.4KB/s`）。 |
 | 2026-12-21 | 未发版 | 新增「防止计算机进入休眠/睡眠」开关（界面「电源」行）。勾选后程序运行期间系统不进睡眠/休眠，实现为常驻线程调 `SetThreadExecutionState(ES_CONTINUOUS \| ES_SYSTEM_REQUIRED)`，取消或退出程序即撤销；**不写注册表、不改电源计划、不落盘**，进程结束（含强杀）自动失效，用户机器上无需还原任何配置。新增 `power.rs` 与 `keep_awake_state` / `keep_awake_set` 两个命令，`ExitRequested` 里兜底释放；WebView2 / `windows` crate 增加 `Win32_System_Power` feature。 |
 | 2026-12-20 | v1.0.1 | 修一处数据源漏采：桌面版配置目录不再按 `Profile` 前缀过滤，改为「目录下有 `...\workspace\.sessions` 即认」。Chromium 默认配置目录叫 `Default`，旧判据会整份跳过它——本机 `Default` 109 个会话（110 个 Agent）全部不可见，恰好包括正在使用中的那个。修复后同一台机器从 188 行变为 298 行（桌面版 Default 110 + Profile 2 165 + CLI 23）。README / DEVELOPMENT / docs 的路径约定同步修正。 |
@@ -516,7 +537,7 @@ DoubaoAgentMonitor\
 
 ## 14. 待办
 
-- 状态阈值（20s / 3min / 5min / 30min）从 `monitor.rs` 抽到 `config.json`。**注意**：界面上原来那句「阈值在 config 中可调」已删除——现在阈值仍是硬编码常量，等真做成可配置再把这句话加回去。
+- 状态阈值（20s / 3min / 5min / 15min）从 `monitor.rs` 抽到 `config.json`。**注意**：界面上原来那句「阈值在 config 中可调」已删除——现在阈值仍是硬编码常量，等真做成可配置再把这句话加回去。
 - 补测验收 #6、#14、#18（需要构造「只有单一来源」「完全没有数据」「重启 explorer」三种环境）。
 - 代码签名与安装包（暂不做，但接口位置预留）。
 - 采样线程异常时的自愈策略（当前是线程内 catch 后继续 tick）。

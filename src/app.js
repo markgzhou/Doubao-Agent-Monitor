@@ -543,7 +543,7 @@ function render() {
       + '<td><span class="task" title="' + esc(a.task) + '">' + (a.task ? esc(a.task) : '<span class="muted">（无输入记录）</span>') + '</span></td>'
       + '<td class="num-col">' + (a.records || 0) + '</td>'
       + '<td class="num-col">' + kb(a.bytes || 0) + '</td>'
-      + '<td class="num-col">' + rate + '</td>'
+      + '<td class="num-col rate">' + rate + '</td>'
       + '<td class="num-col">' + esc(a.lastWrite || '—') + '</td>'
       + '<td class="num-col">' + idleText(a.idleSec) + '</td>'
       + '</tr>';

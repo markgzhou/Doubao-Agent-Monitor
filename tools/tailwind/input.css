@@ -1,0 +1,554 @@
+/* ==========================================================================
+   豆包 Agent 监控 · 样式源文件（Tailwind v4）
+   --------------------------------------------------------------------------
+   本文件只用于生成 ../src/style.css，程序运行时只读编译产物，不依赖 Node。
+
+   改样式的流程：
+     1. 改本文件或 src/index.html 里的类名
+     2. 运行 tools\build-css.cmd（需要 Node，仅开发时用）
+     3. src/style.css 被重写，cargo build 重新嵌入
+
+   注意：src/app.js 用命令式 innerHTML 渲染表格，它拼出来的类名（.pill .s-XXX
+   .badge .caret .num-col .detail 等）必须在本文件的 @layer components 里定义，
+   否则表格会掉样式。
+   ========================================================================== */
+
+@import "tailwindcss";
+@source "../../src/index.html";
+@source "../../src/app.js";
+
+/* 主题沿用项目现有约定：<html class="dark"> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme {
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", system-ui,
+    sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Consolas, "Courier New", monospace;
+}
+
+/* ==========================================================================
+   基础层
+   ========================================================================== */
+
+@layer base {
+  :root {
+    /* 底部吃豆人取色（canvas 内读这两个值，见 app.js 的 readColors） */
+    --pac: #f5b731;
+    --pellet: #a3aebd;
+    --pac-eye: #2a2110;
+  }
+
+  html {
+    color-scheme: light;
+  }
+
+  html.dark {
+    color-scheme: dark;
+    --pac: #ffd34d;
+    --pellet: #8b7c58;
+    --pac-eye: #10151d;
+  }
+
+  body {
+    @apply flex min-h-screen flex-col pt-5 pr-6 pb-9 pl-6 text-slate-900 dark:text-slate-100;
+    font-size: 14px;
+    line-height: 1.5;
+    background-color: #f5f7fb;
+    background-image: radial-gradient(
+      1100px 520px at 18% -12%,
+      rgba(59, 130, 246, 0.1),
+      transparent 62%
+    );
+  }
+
+  html.dark body {
+    background-color: #0a0e14;
+    background-image: radial-gradient(
+      1100px 520px at 18% -12%,
+      rgba(59, 130, 246, 0.14),
+      transparent 62%
+    );
+  }
+
+  /* 表格：数字全部等宽，避免 3 秒一刷新时列宽跳动 */
+  table {
+    @apply w-full border-collapse text-[12.5px] tabular-nums;
+  }
+
+  thead th {
+    @apply sticky top-0 z-10 whitespace-nowrap border-b border-slate-200/80 bg-slate-50/95 px-3 py-2
+      text-left text-[11px] font-semibold tracking-[0.06em] text-slate-400 backdrop-blur
+      dark:border-slate-800 dark:bg-[#0c121b]/95 dark:text-slate-500;
+  }
+
+  tbody td {
+    @apply whitespace-nowrap border-b border-slate-100 px-3 py-[7px] align-middle
+      dark:border-slate-800/70;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: 0;
+  }
+
+  /* 任务列靠这个把自动列宽压住，否则长任务会把表格顶宽 */
+  tbody td:has(> .task) {
+    max-width: 0;
+  }
+
+  ::selection {
+    background: rgba(59, 130, 246, 0.22);
+  }
+
+  /* 细滚动条：表格内部溢出时不要出现笨重的系统滚动条 */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(100, 116, 139, 0.35) transparent;
+  }
+
+  html.dark * {
+    scrollbar-color: rgba(148, 163, 184, 0.3) transparent;
+  }
+
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: rgba(100, 116, 139, 0.3);
+    background-clip: content-box;
+    border: 3px solid transparent;
+    border-radius: 999px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.5);
+    background-clip: content-box;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+}
+
+/* ==========================================================================
+   组件层：app.js 动态拼出来的类名都在这里，改名前先搜 src/app.js
+   ========================================================================== */
+
+@layer components {
+  /* ---------- 标题指示点（app.js 会整体重置 className，只能是 "dot"/"dot off"） ---------- */
+  .dot {
+    @apply inline-block h-2 w-2 flex-none rounded-full bg-emerald-500;
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.15);
+    animation: dam-pulse 2s infinite;
+  }
+
+  .dot.off {
+    @apply bg-amber-500;
+    box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.15);
+    animation: none;
+  }
+
+  @keyframes dam-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.35;
+    }
+  }
+
+  /* 主题图标：只显示「点一下会切到哪」的那一个 */
+  html:not(.dark) .i-sun {
+    display: none;
+  }
+
+  html.dark .i-moon {
+    display: none;
+  }
+
+  /* ---------- 顶部提示横幅（.hint / .hint.warn，由 showHint 赋值） ---------- */
+  .hint {
+    @apply mt-3.5 rounded-xl border border-violet-500/30 bg-violet-500/[0.07] px-3.5 py-2.5
+      text-[12.5px] leading-relaxed text-violet-700 dark:border-violet-400/25
+      dark:bg-violet-400/10 dark:text-violet-300;
+    display: none;
+  }
+
+  .hint.warn {
+    @apply border-amber-500/35 bg-amber-50 text-amber-800 dark:border-amber-400/25
+      dark:bg-amber-400/10 dark:text-amber-300;
+  }
+
+  .hint b {
+    @apply font-semibold text-violet-900 dark:text-white;
+  }
+
+  .hint.warn b {
+    @apply text-amber-900 dark:text-white;
+  }
+
+  /* 横幅里的按钮（「恢复监控」） */
+  .hbtn {
+    @apply ml-2.5 inline-block rounded-full bg-amber-400 px-3 py-[3px] align-middle text-[12px]
+      font-medium text-amber-950 transition hover:brightness-105 disabled:opacity-60;
+  }
+
+  /* ---------- 来源筛选行 ---------- */
+  .lab {
+    @apply mr-0.5 text-[11px] tracking-[0.08em] text-slate-400 dark:text-slate-500;
+  }
+
+  .fpill {
+    @apply inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-1.5
+      text-[12.5px] font-semibold text-slate-600 transition hover:border-slate-300
+      hover:text-slate-900 dark:border-slate-800 dark:bg-slate-900/60 dark:text-slate-300
+      dark:hover:border-slate-700 dark:hover:text-slate-100;
+  }
+
+  .fpill.active {
+    @apply border-emerald-500/45 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35
+      dark:bg-emerald-400/10 dark:text-emerald-300;
+  }
+
+  .fpill span {
+    @apply font-medium tabular-nums opacity-70;
+  }
+
+  /* 只有一个数据源时的静态胶囊 */
+  .fsingle {
+    @apply inline-flex items-center gap-2 rounded-full border border-dashed border-slate-200
+      bg-white px-3 py-1.5 text-[12.5px] font-semibold text-slate-600 dark:border-slate-800
+      dark:bg-slate-900/60 dark:text-slate-300;
+  }
+
+  .fsingle span {
+    @apply font-medium tabular-nums opacity-70;
+  }
+
+  /* 「没装的那个客户端」下载入口 */
+  .dlbtn {
+    @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-sky-500/35
+      bg-sky-500/10 px-3 py-1.5 text-[12.5px] font-semibold text-sky-700 transition
+      hover:bg-sky-500/15 disabled:opacity-55 dark:border-sky-400/35 dark:bg-sky-400/10
+      dark:text-sky-300;
+  }
+
+  .dlbtn svg {
+    @apply h-3.5 w-3.5;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  /* ---------- 电源行：胶囊开关 ---------- */
+  .opt {
+    @apply inline-flex cursor-pointer select-none items-center gap-2.5 rounded-full border
+      border-slate-200 bg-white py-1.5 pr-3 pl-2.5 text-[12.5px] font-semibold text-slate-600
+      transition hover:border-slate-300 hover:text-slate-900 dark:border-slate-800
+      dark:bg-slate-900/60 dark:text-slate-300 dark:hover:border-slate-700
+      dark:hover:text-slate-100;
+  }
+
+  .opt.on {
+    @apply border-emerald-500/45 bg-emerald-500/10 text-emerald-700 dark:border-emerald-400/35
+      dark:bg-emerald-400/10 dark:text-emerald-300;
+  }
+
+  /* 原生 checkbox 只留语义与键盘可达性 */
+  .opt input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .opt .sw {
+    position: relative;
+    flex: none;
+    width: 28px;
+    height: 16px;
+    border-radius: 999px;
+    background: #cbd5e1;
+    box-shadow: inset 0 0 0 1px rgba(148, 163, 184, 0.6);
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  html.dark .opt .sw {
+    background: #1e293b;
+    box-shadow: inset 0 0 0 1px rgba(100, 116, 139, 0.55);
+  }
+
+  .opt .sw::after {
+    content: "";
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.25);
+    transition: left 0.15s ease, background 0.15s ease;
+  }
+
+  .opt input:checked + .sw {
+    background: #10b981;
+    box-shadow: inset 0 0 0 1px rgba(16, 185, 129, 0.6);
+  }
+
+  .opt input:checked + .sw::after {
+    left: 14px;
+  }
+
+  .opt input:focus-visible + .sw {
+    outline: 2px solid #3b82f6;
+    outline-offset: 2px;
+  }
+
+  .opt input:disabled + .sw {
+    opacity: 0.6;
+  }
+
+  /* ---------- 状态胶囊（app.js: <span class="pill s-RUNNING"><i></i>运行中</span>） ---------- */
+  .pill {
+    @apply inline-flex items-center gap-1.5 rounded-full px-2 py-[2px] text-[11.5px] font-semibold
+      ring-1 ring-inset;
+  }
+
+  .pill i {
+    @apply inline-block h-1.5 w-1.5 flex-none rounded-full bg-current;
+  }
+
+  .s-RUNNING {
+    @apply bg-emerald-500/10 text-emerald-700 ring-emerald-500/35 dark:bg-emerald-500/12
+      dark:text-emerald-300 dark:ring-emerald-500/30;
+  }
+
+  .s-RUNNING i {
+    @apply animate-pulse;
+  }
+
+  .s-WAITING_TOOL {
+    @apply bg-amber-500/10 text-amber-700 ring-amber-500/35 dark:bg-amber-500/12
+      dark:text-amber-300 dark:ring-amber-500/30;
+  }
+
+  .s-THINKING {
+    @apply bg-blue-500/10 text-blue-700 ring-blue-500/35 dark:bg-blue-500/12 dark:text-blue-300
+      dark:ring-blue-500/30;
+  }
+
+  .s-THINKING i {
+    @apply animate-pulse;
+  }
+
+  .s-IDLE {
+    @apply bg-slate-500/10 text-slate-600 ring-slate-400/35 dark:bg-slate-400/10
+      dark:text-slate-300 dark:ring-slate-400/25;
+  }
+
+  .s-DONE {
+    @apply bg-slate-400/10 text-slate-500 ring-slate-300/50 dark:bg-slate-500/10
+      dark:text-slate-400 dark:ring-slate-600/50;
+  }
+
+  .s-DONE i {
+    @apply bg-slate-300 dark:bg-slate-600;
+  }
+
+  /* ---------- Agent 列 ---------- */
+  .agent {
+    @apply font-mono text-[12px] text-slate-700 dark:text-slate-200;
+  }
+
+  .role {
+    @apply ml-1.5 inline-block rounded border border-slate-200 px-1 align-[1px] text-[10px]
+      font-normal text-slate-400 dark:border-slate-700 dark:text-slate-500;
+  }
+
+  /* 行展开的三角（纯 CSS，不占 DOM 结构） */
+  .caret {
+    display: inline-block;
+    width: 0;
+    height: 0;
+    margin-right: 7px;
+    border-top: 4px solid transparent;
+    border-bottom: 4px solid transparent;
+    border-left: 5px solid #cbd5e1;
+    transition: transform 0.12s ease, border-left-color 0.12s ease;
+    vertical-align: middle;
+  }
+
+  html.dark .caret {
+    border-left-color: #475569;
+  }
+
+  tr.row:hover .caret {
+    border-left-color: #94a3b8;
+  }
+
+  tr.row.open .caret {
+    transform: rotate(90deg) translateX(1px);
+    border-left-color: #94a3b8;
+  }
+
+  /* ---------- 来源徽标 ---------- */
+  .badge {
+    @apply inline-flex rounded-md px-1.5 py-[1px] text-[10.5px] font-semibold ring-1 ring-inset;
+  }
+
+  .badge.desktop {
+    @apply bg-sky-500/10 text-sky-700 ring-sky-500/30 dark:bg-sky-400/10 dark:text-sky-300
+      dark:ring-sky-400/25;
+  }
+
+  .badge.cli {
+    @apply bg-amber-500/10 text-amber-700 ring-amber-500/30 dark:bg-amber-400/10
+      dark:text-amber-300 dark:ring-amber-400/25;
+  }
+
+  /* ---------- 任务列 ---------- */
+  .task {
+    @apply block max-w-[320px] truncate text-slate-500 dark:text-slate-400;
+  }
+
+  /* ---------- 数字列 ---------- */
+  .num-col {
+    @apply text-right text-slate-500 tabular-nums dark:text-slate-400;
+  }
+
+  .num-col.rate {
+    @apply font-medium text-emerald-600 dark:text-emerald-400;
+  }
+
+  .muted {
+    @apply font-normal text-slate-300 dark:text-slate-600;
+  }
+
+  /* ---------- 行状态 ---------- */
+  tr.row {
+    @apply cursor-pointer transition-colors;
+  }
+
+  tr.row:hover td {
+    @apply bg-slate-900/[0.025] dark:bg-white/[0.03];
+  }
+
+  tr.row.open td {
+    @apply bg-slate-900/[0.025] dark:bg-white/[0.03];
+  }
+
+  tr.row.dim td {
+    opacity: 0.6;
+  }
+
+  /* ---------- 展开的详情面板 ---------- */
+  tr.detail-row td {
+    @apply border-b border-slate-100 p-0 dark:border-slate-800/70;
+  }
+
+  tr.detail-row:hover td {
+    background: transparent;
+  }
+
+  .detail {
+    @apply flex flex-col gap-3 border-l-[3px] border-slate-300/70 bg-slate-50/80 py-3 pr-4 pl-7
+      dark:border-slate-700 dark:bg-[#0d131c];
+  }
+
+  .dblock {
+    @apply flex flex-col gap-1;
+  }
+
+  .dk {
+    @apply text-[10.5px] tracking-[0.04em] text-slate-400 dark:text-slate-500;
+  }
+
+  .dtask {
+    @apply text-[12.5px] leading-relaxed break-words whitespace-pre-wrap text-slate-700
+      dark:text-slate-200;
+  }
+
+  .dload {
+    @apply ml-2 text-[11px] font-normal text-slate-400 dark:text-slate-500;
+  }
+
+  .dgrid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+    gap: 8px 18px;
+  }
+
+  .ditem {
+    @apply flex min-w-0 flex-col gap-0.5;
+  }
+
+  .dv {
+    @apply truncate font-mono text-[12px] text-slate-500 dark:text-slate-400;
+  }
+
+  .dbtns {
+    @apply flex flex-wrap items-center gap-2;
+  }
+
+  .cbtn {
+    @apply rounded-lg border border-slate-200 bg-white px-3 py-1 text-[12px] font-medium
+      text-slate-600 transition hover:border-slate-300 hover:text-slate-900 disabled:opacity-60
+      dark:border-slate-700 dark:bg-slate-800/60 dark:text-slate-300 dark:hover:text-slate-100;
+  }
+
+  .cbtn.ghost {
+    @apply ml-auto border-transparent bg-transparent text-slate-400 hover:bg-transparent
+      hover:text-slate-700 dark:border-transparent dark:bg-transparent dark:text-slate-500
+      dark:hover:text-slate-200;
+  }
+
+  /* ---------- 空状态 ---------- */
+  .empty {
+    @apply px-4 py-12 text-center text-[13px] leading-relaxed text-slate-400 dark:text-slate-500;
+    white-space: normal;
+  }
+
+  .empty code {
+    @apply mt-1.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11.5px]
+      text-slate-500 dark:bg-slate-800/70 dark:text-slate-400;
+    word-break: break-all;
+  }
+
+  /* ---------- 表格底栏（display 由 app.js 设成 flex / none） ---------- */
+  .table-foot {
+    @apply items-center justify-between gap-3 border-t border-slate-200/80 bg-slate-50/70 px-4 py-2.5
+      dark:border-slate-800 dark:bg-[#0d131c];
+    display: none;
+  }
+
+  /* ---------- 关于弹窗：外观用工具类写在 index.html，这里只管显隐 ---------- */
+  .modal {
+    display: none;
+  }
+
+  .modal.show {
+    display: flex;
+  }
+
+  /* ---------- 底部吃豆人：左右顶到窗口边、内容不满一屏时贴住底边 ---------- */
+  .pac-strip {
+    /* 向上 auto 吸底；左右各抵掉 body 的 24px、底部抵掉 36px 内边距 */
+    margin: auto -24px -36px;
+    height: 20px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  .pac-strip canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+  }
+}

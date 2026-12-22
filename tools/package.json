@@ -1,0 +1,12 @@
+{
+  "name": "dam-ui-tools",
+  "private": true,
+  "description": "仅开发期使用：把 tools/tailwind/input.css 编译成 src/style.css。程序运行时不需要 Node。",
+  "scripts": {
+    "css": "tailwindcss -i tools/tailwind/input.css -o src/style.css --minify"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "tailwindcss": "4.3.5"
+  }
+}

@@ -122,5 +122,7 @@ pub fn restore_geom(app: &AppHandle) {
         return;
     };
     let _ = win.set_position(PhysicalPosition::new(g.x, g.y));
-    let _ = win.set_size(PhysicalSize::new(g.w.max(900), g.h.max(600)));
+    // 下限与 tauri.conf.json 的 minWidth/minHeight 保持一致（960×600），
+    // 否则旧配置里存过更小的尺寸时，恢复出来会低于新的最小宽度
+    let _ = win.set_size(PhysicalSize::new(g.w.max(960), g.h.max(600)));
 }

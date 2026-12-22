@@ -8,6 +8,12 @@ src-tauri/gen/schemas/
 # 便携 exe 输出目录（成品不入库，发布走 Release 附件）
 dist/
 
+# 改造 UI 时的临时预览目录（Tailwind 试验稿，不进仓库）
+tmp/
+
+# 样式编译依赖（tools\build-css.cmd 首次运行时自动装）
+node_modules/
+
 # 运行时生成文件
 status.json
 status.js

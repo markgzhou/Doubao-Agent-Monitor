@@ -12,9 +12,9 @@
       {
         "label": "main",
         "title": "豆包Agent监控",
-        "width": 1280,
+        "width": 960,
         "height": 820,
-        "minWidth": 900,
+        "minWidth": 960,
         "minHeight": 600,
         "center": true,
         "resizable": true,

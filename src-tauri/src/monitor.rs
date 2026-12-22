@@ -200,7 +200,7 @@ fn tick(app: &AppHandle, sys: &mut System) -> Value {
                         "WAITING_TOOL"
                     } else if (0..=180).contains(&idle) {
                         "THINKING"
-                    } else if (0..=1800).contains(&idle) {
+                    } else if (0..=900).contains(&idle) {
                         "IDLE"
                     } else {
                         "DONE"
