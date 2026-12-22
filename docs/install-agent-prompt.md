@@ -49,8 +49,8 @@ $loc -like '*中国*'   # True = 中国大陆
 
 ```powershell
 $zip = Join-Path $env:TEMP 'DoubaoAgentMonitor.zip'
-curl.exe -L --retry 3 --retry-delay 2 -o $zip "https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.1/DoubaoAgentMonitor.zip"
-(Get-Item $zip).Length    # 约 2284555 字节（2.2 MB）
+curl.exe -L --retry 3 --retry-delay 2 -o $zip "https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.2/DoubaoAgentMonitor.zip"
+(Get-Item $zip).Length    # 约 2292788 字节（2.2 MB）
 ```
 
 - 文件只有几百字节 / 几 KB，说明拿到的是错误页不是压缩包，删掉重下。

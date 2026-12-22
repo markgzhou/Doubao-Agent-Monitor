@@ -165,7 +165,7 @@
 - 底部：判定规则说明 + 已知局限。**界面文案只讲用户看得懂的事**（什么状态代表什么、有什么局限），阈值常量、配置项、实现细节一律不写进前端，写在本文档里。
 - 页面最底部：吃豆人横条（`#pac-strip` + canvas，见 §6.9），横向顶到窗口两边、四边无边框、高度只有吃豆人本身那么高。
 - **横幅层**：`#hint` 单条横幅，按 `kind` 区分用途（`closing-tray` / `paused` / `resume-err`），互不覆盖；暂停横幅内嵌「恢复监控」按钮。
-- **关于遮罩层**：`#about` 对话框，展示版本（`v1.0.1`）、项目地址、一句话简介、技术栈、微信赞赏码，以及「在浏览器中打开项目页」「知道了」两个按钮。
+- **关于遮罩层**：`#about` 对话框，展示版本（取自 `tauri.conf.json`，当前 `v1.0.2`）、项目地址、一句话简介、技术栈、微信赞赏码，以及「在浏览器中打开项目页」「知道了」两个按钮。
 
 ### 6.2 筛选行为
 
@@ -395,7 +395,7 @@ DoubaoAgentMonitor\
 
 - 构建（实际采用，已实测）：在 `src-tauri\` 下执行 `cargo build --release`，**不需要安装 tauri-cli**。
   原因：`tauri.conf.json` 使用静态 `frontendDist: "../src"`，前端文件在编译期由 `generate_context!` 直接嵌入二进制。
-- 产物：`src-tauri\target\release\doubao-agent-monitor.exe`，便携单文件，**6.60 MB**（含赞赏码图片；目标 ≤ 10 MB，达标）。
+- 产物：`src-tauri\target\release\doubao-agent-monitor.exe`，便携单文件，**6.62 MB**（6937088 字节，含赞赏码图片；目标 ≤ 10 MB，达标）。
 - 打包后复制到 `dist\DoubaoAgentMonitor.exe`（`dist/` 在 .gitignore，不进 git）。
 - 体积优化：`lto = true`、`opt-level = "s"`、`strip = true`、`codegen-units = 1`（release 首编约 4 分钟，增量约 1 分钟）。
 - 工具链要求：Rust（x86_64-pc-windows-msvc）+ MSVC Build Tools + Windows SDK；WebView2 Runtime 由系统提供。
@@ -526,10 +526,11 @@ DoubaoAgentMonitor\
 
 | 日期 | 版本 | 内容 |
 | --- | --- | --- |
-| 2026-12-22 | 未发版 | 「已收工」判定收紧：空闲上界 1800 秒 → **900 秒**，即空闲 ≤15 分钟算「空闲」、>15 分钟才是「已收工」（原 >30 分钟）。改的是 `monitor.rs` 的状态分支常量与界面页脚那句判定说明，卡片/筛选/排序逻辑不变。 |
-| 2026-12-22 | 未发版 | 界面整体重做一版视觉（结构、交互、DOM 约定不变）：样式改为 Tailwind v4 编译产物，源文件 `tools/tailwind/input.css` + `tools/build-css.cmd`，`src/style.css` 只作产物提交，**运行时仍不依赖 Node**；`src/index.html` 静态结构改用工具类，`app.js` 拼出的类名（`.pill/.badge/.caret/.num-col/.detail/.hint/.opt/.modal` 等）保留为 `@layer components` 里的语义类，JS 逻辑只加了一处 `.num-col.rate`。可见变化：表格套横向滚动容器 + 表头 sticky、列宽重算（960 宽不截断）、数字列全部 `tabular-nums`、统计卡换圆角/阴影/状态色、状态胶囊与来源徽标加描边、行 hover 与展开高亮、深色模式小字对比度提亮、关于面板 2xl 圆角 + 背景虚化。窗口默认宽度 1280 → **960**，最小宽度 900 → **960**（`tauri.conf.json` 与 `persist::restore_geom` 的 `.max(960)` 同步改）。新增 `.gitignore` 条目 `tmp/`、`node_modules/`。 |
-| 2026-12-22 | 未发版 | 主表「增速」列去掉数值左侧的条形图，只留 `x.x KB/s` 文字（没有增速时仍是 `—`）；列宽 112 → 92px 把空间还给「任务」列，CSS 里 `.bar` / `.barwrap` 两条规则与 `--bar` / `--barwrap-bg` 两个变量一并删除。同时「体积」「空闲」两列的数值与单位之间不再留空格（`266.6KB` / `35秒` / `10分` / `11.3小时`），改在 `kb()` / `idleText()` 两个格式化函数里，详情面板同源一致；「空闲」的秒/分/小时用中文单位（不用 `s`）；「增速」同样是数值紧贴单位（`12.4KB/s`）。 |
-| 2026-12-21 | 未发版 | 新增「防止计算机进入休眠/睡眠」开关（界面「电源」行）。勾选后程序运行期间系统不进睡眠/休眠，实现为常驻线程调 `SetThreadExecutionState(ES_CONTINUOUS \| ES_SYSTEM_REQUIRED)`，取消或退出程序即撤销；**不写注册表、不改电源计划、不落盘**，进程结束（含强杀）自动失效，用户机器上无需还原任何配置。新增 `power.rs` 与 `keep_awake_state` / `keep_awake_set` 两个命令，`ExitRequested` 里兜底释放；WebView2 / `windows` crate 增加 `Win32_System_Power` feature。 |
+| 2026-12-22 | v1.0.2 | 发版：版本号 1.0.1 → **1.0.2**（`Cargo.toml` / `tauri.conf.json` / `Cargo.lock`），关于面板读到的即为 1.0.2（已实机核对）。release 产物 6937088 字节、zip 2292788 字节；`docs/screenshot.png` 换成新界面截图；README 下载链接与版本行、`docs/install-agent-prompt.md` 的下载脚本一并指向 v1.0.2。 |
+| 2026-12-22 | v1.0.2 | 「已收工」判定收紧：空闲上界 1800 秒 → **900 秒**，即空闲 ≤15 分钟算「空闲」、>15 分钟才是「已收工」（原 >30 分钟）。改的是 `monitor.rs` 的状态分支常量与界面页脚那句判定说明，卡片/筛选/排序逻辑不变。 |
+| 2026-12-22 | v1.0.2 | 界面整体重做一版视觉（结构、交互、DOM 约定不变）：样式改为 Tailwind v4 编译产物，源文件 `tools/tailwind/input.css` + `tools/build-css.cmd`，`src/style.css` 只作产物提交，**运行时仍不依赖 Node**；`src/index.html` 静态结构改用工具类，`app.js` 拼出的类名（`.pill/.badge/.caret/.num-col/.detail/.hint/.opt/.modal` 等）保留为 `@layer components` 里的语义类，JS 逻辑只加了一处 `.num-col.rate`。可见变化：表格套横向滚动容器 + 表头 sticky、列宽重算（960 宽不截断）、数字列全部 `tabular-nums`、统计卡换圆角/阴影/状态色、状态胶囊与来源徽标加描边、行 hover 与展开高亮、深色模式小字对比度提亮、关于面板 2xl 圆角 + 背景虚化。窗口默认宽度 1280 → **960**，最小宽度 900 → **960**（`tauri.conf.json` 与 `persist::restore_geom` 的 `.max(960)` 同步改）。新增 `.gitignore` 条目 `tmp/`、`node_modules/`。 |
+| 2026-12-22 | v1.0.2 | 主表「增速」列去掉数值左侧的条形图，只留 `x.x KB/s` 文字（没有增速时仍是 `—`）；列宽 112 → 92px 把空间还给「任务」列，CSS 里 `.bar` / `.barwrap` 两条规则与 `--bar` / `--barwrap-bg` 两个变量一并删除。同时「体积」「空闲」两列的数值与单位之间不再留空格（`266.6KB` / `35秒` / `10分` / `11.3小时`），改在 `kb()` / `idleText()` 两个格式化函数里，详情面板同源一致；「空闲」的秒/分/小时用中文单位（不用 `s`）；「增速」同样是数值紧贴单位（`12.4KB/s`）。 |
+| 2026-12-21 | v1.0.2 | 新增「防止计算机进入休眠/睡眠」开关（界面「电源」行）。勾选后程序运行期间系统不进睡眠/休眠，实现为常驻线程调 `SetThreadExecutionState(ES_CONTINUOUS \| ES_SYSTEM_REQUIRED)`，取消或退出程序即撤销；**不写注册表、不改电源计划、不落盘**，进程结束（含强杀）自动失效，用户机器上无需还原任何配置。新增 `power.rs` 与 `keep_awake_state` / `keep_awake_set` 两个命令，`ExitRequested` 里兜底释放；WebView2 / `windows` crate 增加 `Win32_System_Power` feature。 |
 | 2026-12-20 | v1.0.1 | 修一处数据源漏采：桌面版配置目录不再按 `Profile` 前缀过滤，改为「目录下有 `...\workspace\.sessions` 即认」。Chromium 默认配置目录叫 `Default`，旧判据会整份跳过它——本机 `Default` 109 个会话（110 个 Agent）全部不可见，恰好包括正在使用中的那个。修复后同一台机器从 188 行变为 298 行（桌面版 Default 110 + Profile 2 165 + CLI 23）。README / DEVELOPMENT / docs 的路径约定同步修正。 |
 | 2026-12-20 | v1.0.0 | 首个发布版本。Rust + Tauri 2 + 系统 WebView2 的单文件便携 exe（约 6.6 MB），只读采集豆包桌面版与 Doubao CLI 两套 `.sessions`，按 trajectory 写入节奏 + 末条 role + 进程 CPU 增量推断活跃状态；托盘右键五项（开关式「显示/关闭主界面」、开始监控、暂停监控、关于、退出程序），关窗与最小化都收进通知区、任务栏不留条目，单实例、禁开机自启；暂停时窗口标题、托盘 tooltip、界面横幅三处同步，横幅内可一键恢复；浅色/深色主题（默认浅色，太阳/月亮图标切换，原生标题栏同步）与 0.1 秒刷新倒计时；关于面板含版本号、项目地址、微信赞赏码；主表默认 10 条、底栏「显示更多记录」每次 +30，点行展开详情（任务全文按需读取，可复制任务 / Agent ID / 全部信息）；来源筛选与「缺客户端」下载入口；页面底部像素风吃豆人。程序版本固定 1.0.0，不随提交自动递增。 |
 
