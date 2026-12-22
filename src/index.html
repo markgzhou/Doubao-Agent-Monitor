@@ -49,6 +49,7 @@
       <div class="about-desc">
         一个Windows小工具，用于查看本机豆包桌面版与 Doubao CLI 的 Agent 会话状态。<br>
         只读取豆包自己写入的会话目录，不修改任何豆包文件。<br>
+        「防止计算机进入休眠/睡眠」只在程序运行期间生效，退出即自动恢复，不改动系统电源设置。<br>
         不联网、不上传数据、不会开机自启。
       </div>
       <div class="about-tech">Rust + Tauri 2 · WebView2 · 单文件便携版</div>
@@ -71,6 +72,16 @@
 <div class="filterbar" id="filterbar">
   <div class="fbar-left" id="fbar-left"></div>
   <div class="fbar-right" id="dl-actions"></div>
+</div>
+
+<div class="optbar" id="optbar">
+  <span class="lab">电源</span>
+  <label class="opt" id="keep-awake-opt">
+    <input type="checkbox" id="keep-awake">
+    <span class="sw" aria-hidden="true"></span>
+    <span class="opt-txt">防止计算机进入休眠/睡眠</span>
+  </label>
+  <span class="opt-note" id="keep-awake-note"></span>
 </div>
 
 <div class="cards">
@@ -96,7 +107,7 @@
         <th>任务</th>
         <th style="width:64px;text-align:right">记录</th>
         <th style="width:78px;text-align:right">体积</th>
-        <th style="width:112px;text-align:right">增速</th>
+        <th style="width:92px;text-align:right">增速</th>
         <th style="width:86px;text-align:right">最近写入</th>
         <th style="width:74px;text-align:right">空闲</th>
       </tr>

@@ -3,6 +3,7 @@
 mod app_state;
 mod monitor;
 mod persist;
+mod power;
 mod sessions;
 mod sources;
 mod sysinfo_probe;
@@ -51,6 +52,21 @@ fn set_paused_cmd(app: tauri::AppHandle, paused: bool) {
 #[tauri::command]
 fn app_version(app: tauri::AppHandle) -> String {
     app.package_info().version.to_string()
+}
+
+/// 界面上的「防止计算机进入休眠/睡眠」当前是否生效
+#[tauri::command]
+fn keep_awake_state() -> bool {
+    power::is_on()
+}
+
+/// 勾选 / 取消「防止计算机进入休眠/睡眠」，返回设置后的实际状态。
+///
+/// 只影响本程序运行期间：不写任何系统设置，进程退出时申明自动失效，
+/// 用户的电源计划始终是原来的样子。
+#[tauri::command]
+fn keep_awake_set(on: bool) -> bool {
+    power::set(on)
 }
 
 /// 会话/Agent 目录名只允许单层普通名字，挡掉 `..`、斜杠、盘符
@@ -165,6 +181,8 @@ fn main() {
             open_client_download,
             set_paused_cmd,
             app_version,
+            keep_awake_state,
+            keep_awake_set,
             task_full,
             open_project_url,
             load_filter,
@@ -234,6 +252,8 @@ fn main() {
             }
 
             monitor::spawn(handle);
+            // 「防止休眠」的工作线程常驻，只在勾选期间向系统申明，进程结束自动失效
+            power::spawn_worker();
             Ok(())
         })
         .build(tauri::generate_context!())
@@ -241,6 +261,8 @@ fn main() {
         .run(|app, event| {
             if let tauri::RunEvent::ExitRequested { .. } = event {
                 persist::save_geom(app);
+                // 退出前显式放掉「防止休眠」的申明，确保用户机器的电源状态回到原样
+                power::release();
             }
         });
 }

@@ -18,15 +18,16 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
+// 体积 / 空闲：数值和单位之间不留空格（「266.6KB」「10分」「35秒」），表格列窄，省一点横向空间
 function kb(b) {
-  return b > 1048576 ? (b / 1048576).toFixed(1) + ' MB' : (b / 1024).toFixed(1) + ' KB';
+  return b > 1048576 ? (b / 1048576).toFixed(1) + 'MB' : (b / 1024).toFixed(1) + 'KB';
 }
 
 function idleText(s) {
   if (s == null || s < 0) return '—';
-  if (s < 60) return s + ' s';
-  if (s < 3600) return Math.floor(s / 60) + ' 分';
-  return (s / 3600).toFixed(1) + ' 小时';
+  if (s < 60) return s + '秒';
+  if (s < 3600) return Math.floor(s / 60) + '分';
+  return (s / 3600).toFixed(1) + '小时';
 }
 
 let hintTimer = null;
@@ -139,6 +140,45 @@ document.getElementById('about-url').addEventListener('click', async () => {
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && aboutEl.classList.contains('show')) closeAbout();
+});
+
+/* ---------- 防止计算机进入休眠 / 睡眠 ---------- */
+
+// 只在「本次运行」内有效：状态不落盘，程序一退出就回到未勾选。
+// Rust 侧用 SetThreadExecutionState 向系统申请保持唤醒，属于运行时请求，
+// 不写注册表也不改电源计划，所以取消勾选或退出程序后机器就是用户原来的设置。
+const awakeInput = document.getElementById('keep-awake');
+const awakeOpt = document.getElementById('keep-awake-opt');
+const awakeNote = document.getElementById('keep-awake-note');
+
+const AWAKE_TITLE = {
+  on: '已开启：本程序运行期间系统不会进入休眠/睡眠。取消勾选或退出程序即自动恢复，不改动你的电源设置。',
+  off: '勾选后本程序运行期间系统不会进入休眠/睡眠。只阻止系统睡眠，屏幕仍按系统设置熄灭；退出程序自动恢复。'
+};
+
+function paintAwake(on) {
+  on = !!on;
+  awakeInput.checked = on;
+  awakeOpt.classList.toggle('on', on);
+  awakeOpt.title = on ? AWAKE_TITLE.on : AWAKE_TITLE.off;
+  awakeNote.textContent = on
+    ? '已开启 · 退出程序后自动恢复系统原设置'
+    : '仅在本程序运行期间生效，不修改系统电源设置';
+}
+
+awakeInput.addEventListener('change', async () => {
+  const want = awakeInput.checked;
+  awakeInput.disabled = true;
+  try {
+    const now = await invoke('keep_awake_set', { on: want });
+    paintAwake(now === false ? false : want);
+    if (want && now === false) showHint('系统未接受保持唤醒请求，本次勾选没有生效。', 5000, true, 'awake-err');
+  } catch (err) {
+    paintAwake(!want);
+    showHint('设置「防止休眠」失败：' + (err && err.message ? err.message : err), 5000, true, 'awake-err');
+  } finally {
+    awakeInput.disabled = false;
+  }
 });
 
 /* ---------- 提示栏上的按钮（恢复监控） ---------- */
@@ -332,7 +372,7 @@ function detailFields(a) {
     ['空闲', idleText(a.idleSec)],
     ['记录数', String(a.records == null ? '—' : a.records)],
     ['体积', kb(a.bytes || 0)],
-    ['增速', (a.rateKBps && a.rateKBps > 0) ? a.rateKBps.toFixed(1) + ' KB/s' : '—']
+    ['增速', (a.rateKBps && a.rateKBps > 0) ? a.rateKBps.toFixed(1) + 'KB/s' : '—']
   ];
 }
 
@@ -488,8 +528,9 @@ function render() {
   const shown = list.slice(0, limit);
 
   tb.innerHTML = shown.map(a => {
+    // 增速只显示文字（秒级读数变化快，条形图反而占地方、还容易被误读成比例）
     const rate = (a.rateKBps && a.rateKBps > 0)
-      ? '<span class="barwrap"><span class="bar" style="width:' + Math.min(100, a.rateKBps * 8) + '%"></span></span> ' + a.rateKBps.toFixed(1) + ' KB/s'
+      ? a.rateKBps.toFixed(1) + 'KB/s'
       : '<span class="muted">—</span>';
     const key = agentKey(a);
     const open = expanded.has(key);
@@ -553,6 +594,9 @@ window.addEventListener('unhandledrejection', e => {
     paintTheme(theme);
   }
   setInterval(tickCountdown, 100);
+
+  // 「防止休眠」默认是关；这里读一次实际状态，页面重载时也不会显示错
+  try { paintAwake(await invoke('keep_awake_state')); } catch (e) { paintAwake(false); }
 
   try {
     const saved = await invoke('load_filter');

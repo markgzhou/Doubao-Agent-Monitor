@@ -76,8 +76,6 @@
   --badge-c-bg: rgba(245, 158, 11, .10);
   --badge-c-line: rgba(245, 158, 11, .35);
 
-  --bar: #22c55e;
-  --barwrap-bg: #e6ecf4;
   --muted: #a6b1c0;
   --code-bg: #eef2f7;
   --code-txt: #475569;
@@ -107,6 +105,14 @@
   --dl-txt: #1d4ed8;
   --dl-bg: rgba(59, 130, 246, .09);
   --dl-line: rgba(59, 130, 246, .38);
+
+  --sw-bg: #e6ecf4;
+  --sw-line: #d7e0eb;
+  --sw-knob: #ffffff;
+  --sw-on-bg: rgba(22, 163, 74, .16);
+  --sw-on-line: rgba(22, 163, 74, .55);
+  --sw-on-knob: #16a34a;
+  --opt-on-txt: #15803d;
 }
 
 html.dark {
@@ -182,8 +188,6 @@ html.dark {
   --badge-c-bg: #f59e0b12;
   --badge-c-line: #f59e0b55;
 
-  --bar: #22c55e;
-  --barwrap-bg: #1b2634;
   --muted: #3d4a5a;
   --code-bg: #182231;
   --code-txt: #9fb6cf;
@@ -213,6 +217,14 @@ html.dark {
   --dl-txt: #93c5fd;
   --dl-bg: #3b82f614;
   --dl-line: #3b82f655;
+
+  --sw-bg: #1b2634;
+  --sw-line: #2b3a4d;
+  --sw-knob: #7c8fa6;
+  --sw-on-bg: #22c55e1a;
+  --sw-on-line: #22c55e55;
+  --sw-on-knob: #22c55e;
+  --opt-on-txt: #d1fae5;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -537,6 +549,75 @@ html.dark .i-moon { display: none; }
   stroke-linejoin: round;
 }
 
+/* 来源行下面的「电源」设置行 */
+.optbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 9px;
+  flex-wrap: wrap;
+}
+
+.optbar .lab { font-size: 11px; color: var(--dim2); letter-spacing: .6px; margin-right: 2px; }
+
+/* 胶囊开关：整块都是点击区，原生 checkbox 只留语义与键盘可达性 */
+.opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px 5px 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--dim);
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  cursor: pointer;
+  user-select: none;
+  transition: color .12s ease, background .12s ease, border-color .12s ease;
+}
+
+.opt:hover { color: var(--txt); border-color: var(--fpill-hover-line); }
+.opt.on { color: var(--opt-on-txt); background: var(--fpill-on-bg); border-color: var(--fpill-on-line); }
+
+.opt input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.opt .sw {
+  position: relative;
+  flex: none;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background: var(--sw-bg);
+  border: 1px solid var(--sw-line);
+  transition: background .15s ease, border-color .15s ease;
+}
+
+.opt .sw::after {
+  content: "";
+  position: absolute;
+  top: 1px;
+  left: 1px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--sw-knob);
+  transition: left .15s ease, background .15s ease;
+}
+
+.opt input:checked + .sw { background: var(--sw-on-bg); border-color: var(--sw-on-line); }
+.opt input:checked + .sw::after { left: 13px; background: var(--sw-on-knob); }
+.opt input:focus-visible + .sw { outline: 2px solid var(--link); outline-offset: 2px; }
+.opt input:disabled + .sw { opacity: .6; }
+
+.opt-note { font-size: 11.5px; color: var(--dim2); line-height: 1.4; }
+
 .cards {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -639,9 +720,6 @@ tbody tr:hover td { background: var(--row-hover); }
 .task { color: var(--dim); max-width: 300px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; }
 .num-col { text-align: right; color: var(--dim); }
 .muted { color: var(--muted); }
-
-.bar { height: 4px; border-radius: 2px; background: var(--bar); min-width: 2px; }
-.barwrap { width: 74px; height: 4px; background: var(--barwrap-bg); border-radius: 2px; overflow: hidden; display: inline-block; vertical-align: middle; }
 
 .empty { padding: 34px; text-align: center; color: var(--dim2); font-size: 13px; line-height: 1.9; }
 .empty code { background: var(--code-bg); color: var(--code-txt); padding: 2px 6px; border-radius: 5px; font-size: 12px; }
