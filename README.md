@@ -19,7 +19,6 @@
 ### 手动下载最新版文件
 
 - 单文件:[`Github release EXE`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.2/DoubaoAgentMonitor.exe) (Github release)
-- 压缩包:[`飞书CDN Zip`](https://my.feishu.cn/file/CLB6bzXVRoqTJzxTEijcBjCBnDf?from=from_copylink) **(大陆用户推荐, 字节网盘)**
 - 压缩包:[`Github release Zip`](https://github.com/markgzhou/Doubao-Agent-Monitor/releases/download/v1.0.2/DoubaoAgentMonitor.zip) (Github release,解压后是同一个 exe)
 
 ### 首次运行
